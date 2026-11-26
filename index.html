@@ -5,12 +5,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>仓储费计算器</title>
+
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
-  font-family: Arial, sans-serif;
+  font-family: Arial, "Microsoft YaHei", sans-serif;
   background: #f3f5f8;
   padding: 25px;
+  margin: 0;
 }
+
 .container {
   max-width: 560px;
   margin: auto;
@@ -19,163 +26,427 @@ body {
   border-radius: 12px;
   box-shadow: 0 3px 15px #0001;
 }
-h2 { text-align: center; }
+
+h2 {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
 label {
   display: block;
-  margin-top: 15px;
+  margin-top: 20px;
+  margin-bottom: 8px;
   font-weight: bold;
+  font-size: 17px;
 }
+
 input, select {
   width: 100%;
-  padding: 11px;
-  margin-top: 6px;
-  box-sizing: border-box;
+  padding: 15px;
   border: 1px solid #ccc;
-  border-radius: 6px;
-  font-size: 15px;
+  border-radius: 8px;
+  font-size: 17px;
+  background: white;
+  color: #111;
 }
+
+input:focus, select:focus {
+  outline: 2px solid #2563eb;
+  border-color: #2563eb;
+}
+
+input::placeholder {
+  color: #999;
+  opacity: 1;
+}
+
 button {
   width: 100%;
-  padding: 13px;
+  padding: 14px;
   margin-top: 20px;
   background: #2563eb;
   color: white;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 16px;
   cursor: pointer;
 }
-button:hover { background: #1d4ed8; }
+
+button:hover {
+  background: #1d4ed8;
+}
+
+.reset {
+  background: #64748b;
+}
+
+.reset:hover {
+  background: #475569;
+}
+
 .result {
-  margin-top: 22px;
-  padding: 18px;
+  margin-top: 25px;
+  padding: 20px;
   background: #f0f5ff;
   border-radius: 8px;
   line-height: 2;
 }
+
 .total {
-  font-size: 25px;
+  font-size: 28px;
   color: #15803d;
   font-weight: bold;
 }
-.hidden { display: none; }
+
+.hidden {
+  display: none;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid #ddd;
+  margin: 15px 0;
+}
+
+.hint {
+  font-size: 12px;
+  color: #888;
+  margin-top: 5px;
+}
 </style>
 </head>
+
 <body>
 
 <div class="container">
+
 <h2>仓储费计算器</h2>
 
 <label>货物类型</label>
+
 <select id="type" onchange="changeType()">
   <option value="commercial">普通商业货</option>
   <option value="ecom">电商货物</option>
 </select>
 
+<!-- 商业货体积 -->
 <div id="volumeBox">
+
 <label>总体积（CBM）</label>
-<input type="number" id="volume" value="0.02" min="0" step="0.001">
+
+<input
+  type="number"
+  id="volume"
+  value="0.02"
+  min="0"
+  step="0.001"
+>
+
 </div>
 
+<!-- 电商货件数 -->
 <div id="qtyBox" class="hidden">
+
 <label>货物件数</label>
-<input type="number" id="qty" value="1" min="1" step="1">
+
+<input
+  type="number"
+  id="qty"
+  value="1"
+  min="1"
+  step="1"
+>
+
 </div>
 
-<label>入库日期</label>
-<input type="date" id="arrival">
+<!-- 日期输入 -->
 
-<label>收费截止日期</label>
-<input type="date" id="cutoff">
+<label>入库日期（YYYY/MM/DD）</label>
+
+<input
+  type="text"
+  id="arrival"
+  placeholder="YYYY/MM/DD"
+  maxlength="10"
+  inputmode="numeric"
+  autocomplete="off"
+>
+
+<div class="hint">格式示例：2026/11/01</div>
+
+<label>收费截止日期（YYYY/MM/DD）</label>
+
+<input
+  type="text"
+  id="cutoff"
+  placeholder="YYYY/MM/DD"
+  maxlength="10"
+  inputmode="numeric"
+  autocomplete="off"
+>
+
+<div class="hint">格式示例：2026/11/30</div>
 
 <button onclick="calculate()">计算仓储费</button>
 
+<button class="reset" onclick="resetForm()">重置</button>
+
 <div class="result" id="result">
-  等待计算...
+等待计算...
 </div>
+
 </div>
 
 <script>
+
+// 切换货物类型
 function changeType() {
+
   const type = document.getElementById("type").value;
-  document.getElementById("volumeBox").classList.toggle("hidden", type === "ecom");
-  document.getElementById("qtyBox").classList.toggle("hidden", type !== "ecom");
+
+  document.getElementById("volumeBox")
+    .classList.toggle("hidden", type === "ecom");
+
+  document.getElementById("qtyBox")
+    .classList.toggle("hidden", type !== "ecom");
+
+  document.getElementById("result").innerHTML = "等待计算...";
 }
 
+
+// 日期验证与转换
+function parseDate(dateStr) {
+
+  const match = dateStr.match(
+    /^(\d{4})\/(\d{2})\/(\d{2})$/
+  );
+
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+
+  const date = new Date(
+    Date.UTC(year, month - 1, day)
+  );
+
+  // 验证真实日期
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return date.getTime();
+}
+
+
+// 计算仓储费
 function calculate() {
+
   const type = document.getElementById("type").value;
-  const arrival = document.getElementById("arrival").value;
-  const cutoff = document.getElementById("cutoff").value;
+
+  const arrival = document
+    .getElementById("arrival").value.trim();
+
+  const cutoff = document
+    .getElementById("cutoff").value.trim();
 
   const output = document.getElementById("result");
 
-  if (!arrival || !cutoff) {
-    output.innerHTML = "请填写完整日期";
+
+  // 日期验证
+  const start = parseDate(arrival);
+  const end = parseDate(cutoff);
+
+  if (start === null || end === null) {
+
+    alert(
+      "日期格式错误！\n请使用 YYYY/MM/DD 格式。\n例如：2026/11/26"
+    );
+
     return;
   }
 
-  // UTC计算，避免夏令时导致天数错误
-  const start = Date.parse(arrival + "T00:00:00Z");
-  const end = Date.parse(cutoff + "T00:00:00Z");
 
+  // 截止日期不能早于入库日期
   if (end < start) {
-    output.innerHTML = "截止日期不能早于入库日期";
+
+    alert("收费截止日期不能早于入库日期！");
+
     return;
   }
+
 
   // 入库当天计为第1天
-  const days = Math.round((end - start) / 86400000) + 1;
+  const days = Math.round(
+    (end - start) / 86400000
+  ) + 1;
 
-  let freeDays, firstDays, secondDays;
-  let fee1, fee2, total;
 
+  let freeDays;
+  let firstDays;
+  let secondDays;
+  let fee1;
+  let fee2;
+  let total;
+
+
+  // 普通商业货
   if (type === "commercial") {
-    const volume = Number(document.getElementById("volume").value);
+
+    const volume = Number(
+      document.getElementById("volume").value
+    );
 
     if (!Number.isFinite(volume) || volume <= 0) {
-      output.innerHTML = "请输入有效的货物体积";
+      alert("请输入有效的总体积！");
       return;
     }
 
     freeDays = 15;
-    firstDays = Math.max(0, Math.min(days, 60) - 15);
-    secondDays = Math.max(0, days - 60);
+
+    // 第16天至第60天
+    firstDays = Math.max(
+      0,
+      Math.min(days, 60) - 15
+    );
+
+    // 第61天开始
+    secondDays = Math.max(
+      0,
+      days - 60
+    );
 
     fee1 = firstDays * 15 * volume;
+
     fee2 = secondDays * 30 * volume;
 
-  } else {
-    const qty = Number(document.getElementById("qty").value);
+  }
+
+
+  // 电商货物
+  else {
+
+    const qty = Number(
+      document.getElementById("qty").value
+    );
 
     if (!Number.isInteger(qty) || qty <= 0) {
-      output.innerHTML = "请输入有效件数";
+      alert("请输入有效的货物件数！");
       return;
     }
 
     freeDays = 30;
-    firstDays = Math.max(0, Math.min(days, 90) - 30);
-    secondDays = Math.max(0, days - 90);
+
+    // 第31天至第90天
+    firstDays = Math.max(
+      0,
+      Math.min(days, 90) - 30
+    );
+
+    // 第91天开始
+    secondDays = Math.max(
+      0,
+      days - 90
+    );
 
     fee1 = firstDays * 1 * qty;
+
     fee2 = secondDays * 2 * qty;
+
   }
 
+
+  // 总费用
   total = fee1 + fee2;
 
+  // 实际收费天数
+  const chargeDays = Math.max(
+    0,
+    days - freeDays
+  );
+
+
+  // 输出结果
   output.innerHTML = `
-    <b>计算结果</b><br>
-    入库日期：${arrival}<br>
-    截止日期：${cutoff}<br>
-    总存放天数：${days} 天<br>
-    免费天数：${freeDays} 天<br>
-    实际收费天数：${Math.max(0,days-freeDays)} 天<br>
-    第一阶段：${firstDays} 天，$${fee1.toFixed(2)} MXN<br>
-    第二阶段：${secondDays} 天，$${fee2.toFixed(2)} MXN<br>
+
+    <b>仓储费计算结果</b>
+
     <hr>
+
+    货物类型：
+    ${type === "commercial" ? "普通商业货" : "电商货物"}
+    <br>
+
+    入库日期：${arrival}
+    <br>
+
+    收费截止日期：${cutoff}
+    <br>
+
+    总存放天数：${days} 天
+    <br>
+
+    免费天数：${freeDays} 天
+    <br>
+
+    实际收费天数：${chargeDays} 天
+
+    <hr>
+
+    第一阶段：
+    ${firstDays} 天
+    <br>
+
+    第一阶段费用：
+    $${fee1.toFixed(2)} MXN
+
+    <br>
+
+    第二阶段：
+    ${secondDays} 天
+    <br>
+
+    第二阶段费用：
+    $${fee2.toFixed(2)} MXN
+
+    <hr>
+
     仓储费合计：
-    <div class="total">$${total.toFixed(2)} MXN</div>
+
+    <div class="total">
+      $${total.toFixed(2)} MXN
+    </div>
+
   `;
+
 }
+
+
+// 重置
+function resetForm() {
+
+  document.getElementById("type").value = "commercial";
+
+  document.getElementById("volume").value = "0.02";
+
+  document.getElementById("qty").value = "1";
+
+  document.getElementById("arrival").value = "";
+
+  document.getElementById("cutoff").value = "";
+
+  document.getElementById("result").innerHTML =
+    "等待计算...";
+
+  changeType();
+
+}
+
 </script>
 
 </body>
